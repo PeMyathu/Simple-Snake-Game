@@ -1,0 +1,121 @@
+import turtle
+import time
+import random
+import sys
+
+mulai = True
+
+layar = turtle.Screen()
+layar.setup(440, 440)
+layar.tracer(0)
+layar.listen()
+
+class Snake(turtle.Turtle):
+    def __init__(self, x, y, color):
+        super().__init__()
+        self.penup()
+        self.goto(x, y)
+        self.shape("square")
+        self.color(color)
+
+kepala = Snake(0, 0, "green")
+badan1 = Snake(-20, 0, "green")
+badan2 = Snake(-40, 0, "green")
+tubuh = [kepala, badan1, badan2]
+layar.update()
+time.sleep(0.1)
+
+arah_sekarang = 0
+
+def atas():
+    global arah_sekarang
+    arah_sekarang = 90
+
+def bawah():
+    global arah_sekarang
+    arah_sekarang = 270
+
+def kiri():
+    global arah_sekarang
+    arah_sekarang = 180
+
+def kanan():
+    global arah_sekarang
+    arah_sekarang = 0
+
+def berhenti():
+    global mulai
+    mulai = False
+
+def jalan():
+    if (arah_sekarang - 180)%360 != kepala.heading():
+        kepala.setheading(arah_sekarang)
+    kepala.forward(20)
+
+    if kepala.xcor() > 200:
+        kepala.setx(-200)
+    elif kepala.xcor() < -200:
+        kepala.setx(200)
+
+    if kepala.ycor() > 200:
+        kepala.sety(-200)
+    elif kepala.ycor() < -200:
+        kepala.sety(200)
+
+layar.onkey(atas, "Up")
+layar.onkey(bawah, "Down")
+layar.onkey(kiri, "Left")
+layar.onkey(kanan, "Right")
+layar.onkey(berhenti, "space")
+
+buah = Snake(400, 400, "red")
+buah_aktif = False
+
+def muncul_buah():
+    global buah_aktif
+    if not buah_aktif:
+        while True:
+            x_buah = random.randint(-10, 10)*20
+            y_buah = random.randint(-10, 10)*20
+            timpa = any(x_buah == segmen.xcor() and y_buah == segmen.ycor() for segmen in tubuh)
+            if not timpa:
+                buah.goto(x_buah, y_buah)
+                buah_aktif = True
+                break
+
+def makan():
+    global buah_aktif
+    if kepala.distance(buah) < 10:
+        buah_aktif = False
+        buah.goto(400, 400)
+        x1 = tubuh[-1].xcor()
+        y1 = tubuh[-1].ycor()
+        x2 = tubuh[-2].xcor()
+        y2 = tubuh[-2].ycor()
+        if x1 == x2:
+            badan_baru = Snake(x1, 2*y1 - y2, 'green')
+        else:
+            badan_baru = Snake(2*x1 - x2, y1, 'green')
+        tubuh.append(badan_baru)
+
+def mati():
+    if any(kepala.distance(segmen) < 10 for segmen in tubuh[1:]):
+        tulis = turtle.Turtle()
+        tulis.hideturtle()
+        tulis.goto(0, 0)
+        tulis.color("red")
+        tulis.write("GAME OVER!", align = "center", font=("arial", 24, "bold"))
+        layar.update()
+        time.sleep(1.5)
+        layar.bye()
+        sys.exit()
+
+while mulai:
+    muncul_buah()
+    for i in range(len(tubuh)-1, 0, -1):
+        tubuh[i].goto(tubuh[i-1].xcor(), tubuh[i-1].ycor())
+    jalan()
+    makan()
+    mati()
+    layar.update()
+    time.sleep(0.2)
